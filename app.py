@@ -285,8 +285,18 @@ def page_historique():
     if sel.selection.rows:
         aller("Fiche", fiche_id=int(vue.iloc[sel.selection.rows[0]]["Fiche"]))
         st.rerun()
-    st.download_button("Télécharger l'historique (CSV)", vue.to_csv(index=False, sep=";").encode("utf-8-sig"),
-                       "historique_audits.csv", "text/csv", icon=":material/download:")
+    with st.container(border=True):
+        st.markdown("**Télécharger**")
+        c1, c2, c3 = st.columns([2, 3, 2], vertical_alignment="bottom")
+        c1.download_button("Historique (CSV)", vue.to_csv(index=False, sep=";").encode("utf-8-sig"),
+                           "historique_audits.csv", "text/csv", icon=":material/download:", width="stretch")
+        libelles = {f["id"]: f"n°{f['id']} · {RUBRIQUES.get(f['rubrique'], {}).get('titre', f['rubrique'])} · "
+                             f"{f['magasin']} · {f['date_audit']}" for f in fiches}
+        choix = c2.selectbox("Fiche à exporter en PDF", list(libelles), format_func=libelles.get)
+        a, reps = core.lire_fiche(engine(), choix)
+        c3.download_button("Fiche (PDF)", pdf_fiche.generer_pdf(a, reps),
+                           f"fiche_audit_{a['id']}_{a['rubrique']}_{a['date_audit']}.pdf", "application/pdf",
+                           icon=":material/picture_as_pdf:", type="primary", width="stretch")
 
 
 {"Accueil": page_accueil, "Nouvelle fiche": page_formulaire,
