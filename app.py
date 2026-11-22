@@ -12,6 +12,7 @@ import pandas as pd
 import streamlit as st
 
 import audit_core as core
+import pdf_fiche
 import ui
 from rubriques import (COEF_CRITIQUE, EVALUATIONS, RUBRIQUES, SEUIL_A_AMELIORER,
                        SEUIL_SATISFAISANT)
@@ -217,6 +218,10 @@ def page_fiche():
         ("rule", "C · PC · NC · NA", f"{a['nb_c']} · {a['nb_pc']} · {a['nb_nc']} · {a['nb_na']}", "#64748B"),
         ("report", "NC critiques", a["nb_nc_critiques"], ui.ROUGE, a["nb_nc_critiques"] > 0),
     ])
+
+    st.download_button("Télécharger la fiche (PDF)", pdf_fiche.generer_pdf(a, reps),
+                       f"fiche_audit_{a['id']}_{a['rubrique']}_{a['date_audit']}.pdf", "application/pdf",
+                       icon=":material/picture_as_pdf:", type="primary")
 
     df = pd.DataFrame(reps)
     texte = ["observations", "action_corrective", "responsable", "delai"]
