@@ -170,6 +170,39 @@ _LABORATOIRE = [
 ]
 
 
+_SALLE_RESTAURANT = [
+    ('proprete_salle', 'Espace client', 'Salle', 'Espace client propre (sols, tables, chaises, vitres, décoration)', False),
+    ('mise_en_place', 'Espace client', 'Salle', "Tables clients dressées selon le standard (nappe, couverts, verres, serviettes) avant l'ouverture", False),
+    ('entree_terrasse', 'Espace client', 'Salle', 'Entrée et terrasse propres et accueillantes', False),
+    ('ambiance', 'Espace client', 'Salle', 'Ambiance maîtrisée : éclairage, musique, température, aucune odeur de friture ou de poisson en salle', False),
+    ('toilettes_clients', 'Espace client', 'Toilettes clients', 'Toilettes clients propres et approvisionnées (savon, papier, essuie-mains)', True),
+    ('vaisselier_haut', 'Vaisselle et linge', 'Rangement', 'Vaisselier de la salle du haut rangé et propre', False),
+    ('vaisselier_bas', 'Vaisselle et linge', 'Rangement', 'Vaisselier de la salle du bas rangé et propre', False),
+    ('stock_nappes', 'Vaisselle et linge', 'Rangement', 'Stock de nappes et de serviettes rangé, linge propre et repassé', False),
+    ('couverts_dispo', 'Vaisselle et linge', 'Couverts et assiettes', 'Couverts disponibles en quantité suffisante pour le service', False),
+    ('couverts_propres', 'Vaisselle et linge', 'Couverts et assiettes', 'Couverts propres, secs et sans traces', True),
+    ('assiettes_dispo', 'Vaisselle et linge', 'Couverts et assiettes', 'Assiettes disponibles en quantité suffisante pour le service', False),
+    ('assiettes_propres', 'Vaisselle et linge', 'Couverts et assiettes', 'Assiettes propres, sans traces ni ébréchures', True),
+    ('verres_propres', 'Vaisselle et linge', 'Couverts et assiettes', 'Verres propres, sans traces ni ébréchures', False),
+    ('uniformes', 'Personnel', 'Tenue et comportement', 'Uniforme propre et complet porté par tout le personnel de salle', False),
+    ('accueil', 'Personnel', 'Tenue et comportement', 'Accueil client chaleureux (salutation, sourire, installation à table, remerciement au départ)', False),
+    ('telephone', 'Personnel', 'Tenue et comportement', 'Aucun usage du téléphone personnel pendant le service', False),
+    ('chefs_rang', 'Personnel', 'Organisation', 'Chefs de rang présents et disponibles dans leur rang', False),
+    ('connaissance_produits', 'Personnel', 'Organisation', 'Personnel capable de conseiller le client (origine, espèce, mode de cuisson, accords)', False),
+    ('pda', 'Service', 'Prise de commande', 'Commandes prises sur le PDA (aucun bon papier)', False),
+    ('delai_commande', 'Service', 'Prise de commande', "Commande prise moins de 5 minutes après l'installation du client", False),
+    ('fluidite', 'Service', 'Déroulement du service', 'Service fluide, sans attente anormale entre les plats', False),
+    ('debarrassage', 'Service', 'Déroulement du service', 'Tables débarrassées rapidement après le repas et redressées pour les clients suivants', False),
+    ('satisfaction', 'Service', 'Déroulement du service', 'Satisfaction du client vérifiée pendant le repas', False),
+    ('addition', 'Service', 'Déroulement du service', 'Addition remise rapidement et exacte, ticket remis au client', False),
+    ('cartes', 'Service', 'Carte et produits', 'Cartes et menus propres, à jour, prix conformes à la caisse', False),
+    ('poisson_du_jour', 'Service', 'Carte et produits', 'Poissons du jour et arrivages annoncés aux clients (ardoise ou présentation orale), produits épuisés signalés', False),
+    ('allergenes', 'Service', 'Carte et produits', 'Information sur les allergènes disponible et donnée sur demande', True),
+    ('condiments', 'Service', 'Carte et produits', 'Pain, citron, sauces et condiments servis frais et en quantité suffisante', False),
+    ('rince_doigts', 'Service', 'Carte et produits', 'Rince-doigts ou lingettes proposés avec les fruits de mer et crustacés', False),
+]
+
+
 RUBRIQUES = {
     "caisse": {
         "titre": "Audit Caisse",
@@ -205,5 +238,12 @@ RUBRIQUES = {
         "icone": "science",  # icône Material Symbols
         "description": "Atelier de fabrication : produits, hygiène des locaux et du personnel, traçabilité.",
         "points": _LABORATOIRE,
+    },
+    "salle_restaurant": {
+        "titre": "Audit Salle restaurant",
+        "couleur": "#65A30D",
+        "icone": "table_restaurant",  # icône Material Symbols
+        "description": "Espace client, vaisselle et linge, personnel de salle et qualité du service.",
+        "points": _SALLE_RESTAURANT,
     },
 }
