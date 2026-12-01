@@ -185,7 +185,11 @@ def page_formulaire():
                    f"NC {calc['nb']['NC']} (dont {calc['nb_nc_critiques']} critique{'s' if calc['nb_nc_critiques'] > 1 else ''})")
 
     if st.button("Submit", type="primary", icon=":material/send:"):
-        audit_id, erreurs = core.enregistrer_fiche(engine(), code, entete, evaluations, details)
+        try:
+            audit_id, erreurs = core.enregistrer_fiche(engine(), code, entete, evaluations, details)
+        except Exception as exc:  # erreur de la base : la saisie reste à l'écran, rien n'est perdu
+            audit_id, erreurs = None, [f"Erreur de la base de données, la fiche n'a pas été enregistrée "
+                                       f"(vos réponses sont conservées, réessayez) : {type(exc).__name__}"]
         if erreurs:
             st.error("Fiche non enregistrée :\n\n" + "\n".join(f"- {x}" for x in erreurs))
         else:

@@ -87,7 +87,7 @@ audit_reponses = Table(
     "audit_reponses", meta,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("audit_id", Integer, ForeignKey("audits.id", ondelete="CASCADE"), nullable=False, index=True),
-    Column("point_code", String(20), nullable=False),
+    Column("point_code", String(100), nullable=False),
     Column("aspect", String(200), nullable=False),
     Column("zone", String(200), nullable=False),
     Column("critere", Text, nullable=False),
@@ -123,7 +123,27 @@ def moteur(url=None):
             conn.execute(text("DROP INDEX IF EXISTS idx_audits_rubrique"))
             conn.execute(text("DROP INDEX IF EXISTS idx_reponses_audit"))
     meta.create_all(engine)
+    elargir_colonnes(engine)
     return engine
+
+
+def elargir_colonnes(engine):
+    """Aligne les colonnes texte d'une base existante sur les longueurs du modèle.
+
+    create_all ne modifie pas une table déjà créée : sur PostgreSQL (Neon), une colonne restée plus
+    courte que dans le modèle fait échouer l'enregistrement (ex. point_code passé de 20 à 100 caractères).
+    SQLite n'applique pas ces longueurs, rien à faire.
+    """
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as conn:
+        insp = inspect(conn)
+        for table in (audits, audit_reponses):
+            actuelles = {c["name"]: getattr(c["type"], "length", None) for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                voulue = getattr(col.type, "length", None)
+                if voulue and actuelles.get(col.name) and actuelles[col.name] < voulue:
+                    conn.execute(text(f'ALTER TABLE {table.name} ALTER COLUMN "{col.name}" TYPE VARCHAR({voulue})'))
 
 
 def valider(code, entete, evaluations, details):
