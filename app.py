@@ -5,8 +5,10 @@ En ligne : renseigner DATABASE_URL dans les secrets Streamlit pour une base Post
 """
 
 import hmac
+import json
 import os
-from datetime import date
+import uuid
+from datetime import datetime
 
 import pandas as pd
 import streamlit as st
@@ -53,6 +55,32 @@ ss.setdefault("rubrique", next(iter(RUBRIQUES)))
 ss.setdefault("version_form", 0)
 ss.setdefault("fiche_id", None)
 ss.setdefault("message", None)
+
+
+# --- Brouillon : reprise d'une fiche en cours après une déconnexion -------------
+# L'identifiant du brouillon est dans l'adresse (?brouillon=...) : au rechargement de la page,
+# la fiche en cours est relue depuis la base et l'auditeur reprend là où il en était.
+
+def nouveau_brouillon():
+    ss.brouillon_id = uuid.uuid4().hex
+    ss.brouillon_sauve = None
+    st.query_params["brouillon"] = ss.brouillon_id
+
+
+if "brouillon_id" not in ss:
+    bid = st.query_params.get("brouillon")
+    brouillon = core.lire_brouillon(engine(), bid) if bid else None
+    if brouillon:
+        rub_b, valeurs, sauve_le = brouillon
+        ss.brouillon_id, ss.rubrique = bid, rub_b
+        for cle, valeur in valeurs.items():
+            ss[f"v{ss.version_form}_{rub_b}_{cle}"] = valeur
+        ss.brouillon_sauve = json.dumps(valeurs, default=str, sort_keys=True)
+        ss.message_brouillon = f"Fiche en cours restaurée (dernière sauvegarde le {sauve_le.replace('T', ' à ')})."
+        ss.page = "Nouvelle fiche"
+        ss.nav_cible = "Nouvelle fiche"
+    else:
+        nouveau_brouillon()
 
 PAGES = ["Accueil", "Nouvelle fiche", "Historique"]
 ICONES_PAGES = {"Accueil": ":material/home:", "Nouvelle fiche": ":material/edit_note:",
@@ -136,6 +164,16 @@ def page_formulaire():
     k = f"v{ss.version_form}_{code}_"  # change après chaque Submit pour vider le formulaire
 
     ui.bandeau(rub["titre"], rub["description"], rub["icone"], rub["couleur"])
+    st.query_params["brouillon"] = ss.brouillon_id
+    if ss.get("message_brouillon"):
+        c_msg, c_btn = st.columns([4, 1], vertical_alignment="center")
+        c_msg.info(ss.message_brouillon, icon=":material/restore:")
+        if c_btn.button("Repartir de zéro", icon=":material/delete:", width="stretch"):
+            core.supprimer_brouillon(engine(), ss.brouillon_id)
+            ss.version_form += 1
+            ss.message_brouillon = None
+            nouveau_brouillon()
+            st.rerun()
 
     with st.container(border=True):
         st.markdown("**En-tête**")
@@ -144,7 +182,7 @@ def page_formulaire():
             "magasin": c1.text_input("Magasin *", key=k + "magasin"),
             "auditeur": c2.text_input("Auditeur *", key=k + "auditeur"),
             "personne_auditee": c3.text_input("Personne auditée", key=k + "personne"),
-            "date_audit": c4.date_input("Date de l'audit *", value=date.today(), key=k + "date", format="DD/MM/YYYY"),
+            "date_audit": c4.date_input("Date de l'audit *", key=k + "date", format="DD/MM/YYYY"),
         }
         st.caption(" · ".join(f"**{v}** {lib}" + (f" ({p} pt{'s' if p > 1 else ''})" if p is not None else " (exclu)")
                               for v, (lib, p) in EVALUATIONS.items())
@@ -173,6 +211,18 @@ def page_formulaire():
                         }
     entete["commentaire"] = st.text_area("Commentaire général", key=k + "commentaire")
 
+    # Sauvegarde automatique du brouillon à chaque modification
+    valeurs = {cle[len(k):]: ss[cle] for cle in list(ss.keys())
+               if isinstance(cle, str) and cle.startswith(k) and ss[cle] not in (None, "")}
+    signature = json.dumps(valeurs, default=str, sort_keys=True)
+    if any(cle != "date" for cle in valeurs) and signature != ss.get("brouillon_sauve"):
+        try:
+            core.sauver_brouillon(engine(), ss.brouillon_id, code, valeurs)
+            ss.brouillon_sauve = signature
+            ss.brouillon_heure = datetime.now().strftime("%H:%M:%S")
+        except Exception:  # la sauvegarde du brouillon ne doit jamais bloquer la saisie
+            pass
+
     # Score en direct, dans la barre latérale
     calc = core.calculer(rub["points"], evaluations)
     with st.sidebar:
@@ -183,6 +233,8 @@ def page_formulaire():
                     unsafe_allow_html=True)
         st.caption(f"Points {calc['obtenus']} / {calc['max']} · évalués {calc['nb_evalues']} / {calc['nb_total']} · "
                    f"NC {calc['nb']['NC']} (dont {calc['nb_nc_critiques']} critique{'s' if calc['nb_nc_critiques'] > 1 else ''})")
+        if ss.get("brouillon_heure"):
+            st.caption(f":material/cloud_done: Fiche sauvegardée automatiquement à {ss.brouillon_heure}")
 
     if st.button("Submit", type="primary", icon=":material/send:"):
         try:
@@ -195,6 +247,12 @@ def page_formulaire():
         else:
             ss.version_form += 1
             ss.message = "La fiche a bien été enregistrée."
+            ss.message_brouillon = None
+            try:
+                core.supprimer_brouillon(engine(), ss.brouillon_id)
+            except Exception:
+                pass
+            nouveau_brouillon()
             aller("Fiche", fiche_id=audit_id)
             st.rerun()
 

@@ -31,6 +31,14 @@ La barre latérale indique la base utilisée : « PostgreSQL (hôte Neon) » ave
 avertissement rouge si l'application en ligne tourne sans `DATABASE_URL`. Pour contrôler côté Neon, ouvrir
 le SQL Editor et lancer `SELECT * FROM audits ORDER BY id DESC;` après avoir soumis une fiche.
 
+## Déconnexions et fiche en cours
+
+- La session d'un auditeur est gardée 30 minutes après une coupure de connexion (`disconnectedSessionTTL`
+  dans `.streamlit/config.toml`).
+- La fiche en cours est sauvegardée automatiquement dans la base (table `brouillons`) à chaque modification.
+  L'identifiant est dans l'adresse (`?brouillon=...`) : en rechargeant la page, même après une longue coupure,
+  la saisie est restaurée. Le brouillon est supprimé une fois la fiche envoyée.
+
 ## Pages
 
 - **Accueil** : les 5 rubriques avec le nombre de fiches, le dernier audit et le score moyen.

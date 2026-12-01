@@ -4,8 +4,9 @@ La base est SQLite en local (fichier audits.db) ou Postgres en ligne : il suffit
 renseigner DATABASE_URL (variable d'environnement ou secret Streamlit).
 """
 
+import json
 import os
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (Column, Float, ForeignKey, Integer, MetaData, String, Table, Text,
                         create_engine, func, insert, inspect, select, text)
@@ -100,6 +101,15 @@ audit_reponses = Table(
     Column("action_corrective", Text),
     Column("responsable", String(200)),
     Column("delai", String(10)),
+)
+
+# Fiche en cours de saisie, sauvegardée à chaque modification pour survivre à une déconnexion.
+brouillons = Table(
+    "brouillons", meta,
+    Column("id", String(64), primary_key=True),
+    Column("rubrique", String(50), nullable=False),
+    Column("contenu", Text, nullable=False),            # JSON {champ: valeur}
+    Column("updated_at", String(19), nullable=False),
 )
 
 
@@ -231,3 +241,35 @@ def info_base(engine):
     with engine.connect() as conn:
         nb = conn.execute(select(func.count()).select_from(audits)).scalar()
     return {"type": engine.dialect.name, "hote": engine.url.host, "nb_fiches": nb}
+
+
+# --- Brouillons ---------------------------------------------------------------
+
+def _encoder(v):
+    return {"__date__": v.isoformat()} if isinstance(v, date) else v
+
+
+def _decoder(v):
+    return date.fromisoformat(v["__date__"]) if isinstance(v, dict) and "__date__" in v else v
+
+
+def sauver_brouillon(engine, brouillon_id, rubrique, valeurs):
+    contenu = json.dumps({k: _encoder(v) for k, v in valeurs.items()}, ensure_ascii=False)
+    with engine.begin() as conn:
+        conn.execute(brouillons.delete().where(brouillons.c.id == brouillon_id))
+        conn.execute(insert(brouillons).values(id=brouillon_id, rubrique=rubrique, contenu=contenu,
+                                               updated_at=datetime.now().isoformat(timespec="seconds")))
+
+
+def lire_brouillon(engine, brouillon_id):
+    """Retourne (rubrique, valeurs, date de sauvegarde) ou None."""
+    with engine.connect() as conn:
+        b = conn.execute(select(brouillons).where(brouillons.c.id == brouillon_id)).first()
+    if not b:
+        return None
+    return b.rubrique, {k: _decoder(v) for k, v in json.loads(b.contenu).items()}, b.updated_at
+
+
+def supprimer_brouillon(engine, brouillon_id):
+    with engine.begin() as conn:
+        conn.execute(brouillons.delete().where(brouillons.c.id == brouillon_id))

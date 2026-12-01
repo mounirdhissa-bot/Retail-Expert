@@ -1,3 +1,7 @@
+[server]
+# Garde la session d'un auditeur 30 minutes après une coupure de connexion (120 s par défaut).
+disconnectedSessionTTL = 1800
+
 [browser]
 gatherUsageStats = false
 
